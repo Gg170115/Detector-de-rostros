@@ -1,0 +1,26 @@
+import cv2, numpy as np
+from tkinter import Tk, Label, filedialog
+from PIL import Image, ImageDraw, ImageOps, ImageTk
+from pillow_heif import register_heif_opener
+
+register_heif_opener()
+detector = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+
+def abrir():
+    ruta = filedialog.askopenfilename()
+    if not ruta: return
+    with Image.open(ruta) as archivo: foto = ImageOps.exif_transpose(archivo).convert("RGB")
+    foto.thumbnail((800, 550))
+    rostros = detector.detectMultiScale(np.asarray(foto.convert("L")), 1.1, 4, minSize=(28, 28))
+    for x, y, ancho, alto in rostros: ImageDraw.Draw(foto).rectangle((x, y, x+ancho, y+alto), outline="limegreen", width=4)
+    visor.foto = ImageTk.PhotoImage(foto)
+    visor.config(image=visor.foto, text=f"rostros detectados: {len(rostros)}")
+    return True
+
+raiz = Tk(); raiz.withdraw()
+visor = Label(raiz, compound="bottom"); visor.pack()
+if abrir():
+    raiz.deiconify()
+    raiz.mainloop()
+else:
+    raiz.destroy()
